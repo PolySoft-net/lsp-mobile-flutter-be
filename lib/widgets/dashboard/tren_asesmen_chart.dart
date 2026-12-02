@@ -65,6 +65,48 @@ class _TrenAsesmenChartState extends State<TrenAsesmenChart> {
     }
   }
 
+  /// Filter data untuk N bulan terakhir (historical data)
+  /// Contoh: Sekarang Juni 2026, selectedMonths=6
+  /// Return: Jan 2026, Feb 2026, Mar 2026, Apr 2026, Mei 2026, Juni 2026
+  List<MonthlyAssessment> _filterRollingMonths(List<MonthlyAssessment> data, int selectedMonths) {
+    if (data.isEmpty) return data;
+    
+    final now = DateTime.now();
+    final currentYearMonth = now.year * 12 + now.month;
+    
+    // Filter: ambil N bulan terakhir (past months) sampai bulan sekarang
+    return data.where((item) {
+      // Parse label format: "Mei 2026" atau "Mei (2026)"
+      final labelParts = item.label.replaceAll('(', '').replaceAll(')', '').split(' ');
+      if (labelParts.length < 2) return false;
+      
+      final monthName = labelParts[0];
+      final year = int.tryParse(labelParts[1]);
+      if (year == null) return false;
+      
+      // Map nama bulan ke angka
+      final monthMap = {
+        'Januari': 1, 'Februari': 2, 'Maret': 3, 'April': 4,
+        'Mei': 5, 'Juni': 6, 'Juli': 7, 'Agustus': 8,
+        'September': 9, 'Oktober': 10, 'November': 11, 'Desember': 12,
+        'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4,
+        'May': 5, 'Jun': 6, 'Jul': 7, 'Aug': 8,
+        'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12,
+        // Backend mengirim label singkatan Indonesia untuk Agu/Okt/Des
+        'Agu': 8, 'Okt': 10, 'Des': 12,
+      };
+      
+      final month = monthMap[monthName];
+      if (month == null) return false;
+      
+      final itemYearMonth = year * 12 + month;
+      
+      // Include jika dalam range: currentMonth - selectedMonths < item <= currentMonth
+      return itemYearMonth > currentYearMonth - selectedMonths && 
+             itemYearMonth <= currentYearMonth;
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     // Gunakan data dari parent jika ada
@@ -162,9 +204,8 @@ class _TrenAsesmenChartState extends State<TrenAsesmenChart> {
   }
 
   Widget _buildChart(List<MonthlyAssessment> data, bool isLoading) {
-    // Backend sudah mengirim tepat N bulan terakhir (zero-filled, berakhir di
-    // bulan berjalan) sesuai parameter months, jadi tidak difilter ulang.
-    final filteredData = data;
+    // Filter data: hanya ambil N bulan ke depan dari bulan sekarang (rolling window)
+    List<MonthlyAssessment> filteredData = _filterRollingMonths(data, _selectedMonths);
     
     // Calculate dynamic Y-axis scale based on maximum data value
     int maxVal = 2500;
