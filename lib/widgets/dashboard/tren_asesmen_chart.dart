@@ -249,53 +249,72 @@ class _TrenAsesmenChartState extends State<TrenAsesmenChart> {
 
           // Chart Bars Area
           Expanded(
-            child: Stack(
-              children: [
-                // Grid Lines (Horizontal Background Lines)
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(6, (index) {
-                    return Container(height: 1, color: const Color(0xFFF1F3F5));
-                  }),
-                ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                const double barWidth = 64;
+                final double contentWidth = max(
+                  constraints.maxWidth,
+                  filteredData.length * barWidth,
+                );
 
-                // Bars
-                if (isLoading)
-                  const Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: Color(0xFF2C6C9C),
+                return Stack(
+                  children: [
+                    // Grid Lines (Horizontal Background Lines)
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List.generate(6, (index) {
+                        return Container(height: 1, color: const Color(0xFFF1F3F5));
+                      }),
                     ),
-                  )
-                 else
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: filteredData.map((item) {
-                      // Calculate height factor against rounded maxVal
-                      double percentage = item.total / maxVal;
-                      if (percentage > 1.0) percentage = 1.0;
-                      if (percentage < 0.0) percentage = 0.0;
 
-                      // Format label
-                      final labelParts = item.label.split(' ');
-                      final displayLabel = labelParts.first; // e.g. "Mei"
-                      final displaySub = labelParts.length > 1
-                          ? '(${labelParts[1]})'
-                          : ''; // e.g. "(2026)"
-
-                      return ChartBarItem(
-                        valueText: NumberFormatHelper.formatWithDots(
-                          item.total,
+                    // Bars (scrollable horizontally when overflows)
+                    if (isLoading)
+                      const Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Color(0xFF2C6C9C),
                         ),
-                        heightPercentage: percentage,
-                        label: displayLabel,
-                        subLabel: displaySub,
-                        isCurrentMonth: item.isCurrentMonth,
-                      );
-                    }).toList(),
-                  ),
-              ],
+                      )
+                    else
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: contentWidth,
+                          height: constraints.maxHeight,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: filteredData.map((item) {
+                              // Calculate height factor against rounded maxVal
+                              double percentage = item.total / maxVal;
+                              if (percentage > 1.0) percentage = 1.0;
+                              if (percentage < 0.0) percentage = 0.0;
+
+                              // Format label
+                              final labelParts = item.label.split(' ');
+                              final displayLabel = labelParts.first; // e.g. "Mei"
+                              final displaySub = labelParts.length > 1
+                                  ? '(${labelParts[1]})'
+                                  : ''; // e.g. "(2026)"
+
+                              return SizedBox(
+                                width: barWidth,
+                                child: ChartBarItem(
+                                  valueText: NumberFormatHelper.formatWithDots(
+                                    item.total,
+                                  ),
+                                  heightPercentage: percentage,
+                                  label: displayLabel,
+                                  subLabel: displaySub,
+                                  isCurrentMonth: item.isCurrentMonth,
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -322,10 +341,9 @@ class ChartBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6.0),
-        child: Column(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6.0),
+      child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             // Value text on top of the bar
@@ -370,27 +388,30 @@ class ChartBarItem extends StatelessWidget {
             ),
             // Spacing at the bottom
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                if (isCurrentMonth) ...[
-                  const SizedBox(width: 3),
-                  const Icon(
-                    Icons.access_time,
-                    size: 10,
-                    color: Color(0xFFFF9800),
-                  ),
+                  if (isCurrentMonth) ...[
+                    const SizedBox(width: 3),
+                    const Icon(
+                      Icons.access_time,
+                      size: 10,
+                      color: Color(0xFFFF9800),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
             Text(
               subLabel,
@@ -398,7 +419,6 @@ class ChartBarItem extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
           ],
-        ),
       ),
     );
   }

@@ -77,6 +77,7 @@ class AuthRepository {
         'password': password,
         'platform': ?platform,
         'device_token': ?deviceToken,
+        if (deviceToken != null && deviceToken.isNotEmpty) 'token_type': 'fid',
       },
     );
 
@@ -105,6 +106,7 @@ class AuthRepository {
         'id_token': idToken,
         'platform': platform,
         'device_token': deviceToken,
+        if (deviceToken != null && deviceToken.isNotEmpty) 'token_type': 'fid',
       },
     );
 
@@ -158,6 +160,7 @@ class AuthRepository {
         if (hp != null && hp.isNotEmpty) 'hp': hp,
         'platform': ?platform,
         'device_token': ?deviceToken,
+        if (deviceToken != null && deviceToken.isNotEmpty) 'token_type': 'fid',
       },
     );
 

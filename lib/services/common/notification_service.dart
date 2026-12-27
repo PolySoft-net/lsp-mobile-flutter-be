@@ -25,16 +25,18 @@ class NotificationService {
 
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   bool _isInitialized = false;
+  String? _fid;
+  Completer<String?>? _fidCompleter;
 
   Future<void> initialize() async {
     if (_isInitialized) return;
 
-    // Register hooks to clear FCM token on logout or token expiration
+    // Register hooks to clear FCM registration on logout or token expiration
     AuthRepository.preLogoutHooks.add(() async {
-      await deleteToken();
+      await unregister();
     });
     AuthRepository.registerTokenExpiredCallback(() {
-      deleteToken();
+      unregister();
     });
 
     // 1. Request Permission
@@ -54,6 +56,26 @@ class NotificationService {
       }
       _showForegroundNotification(message);
     });
+
+    // FID registration callback (replaces onTokenRefresh); SDK may invoke it
+    // repeatedly on startup syncs or FID rotation, so re-upload each time.
+    _messaging.onRegistered.listen((fid) {
+      _fid = fid;
+      final completer = _fidCompleter;
+      if (completer != null && !completer.isCompleted) {
+        completer.complete(fid);
+      }
+      if (kDebugMode) {
+        debugPrint('📨 FCM FID registered: $fid');
+      }
+      registerCurrentToken();
+    });
+
+    try {
+      await _messaging.register();
+    } catch (e) {
+      debugPrint('Error registering FCM installation ID: $e');
+    }
 
     // 4. Listen to Notification Clicks (App in background but running)
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
@@ -92,23 +114,35 @@ class NotificationService {
     }
   }
 
-  Future<String?> getToken() async {
+  /// Returns the Firebase Installation ID (FID) used as the FCM target.
+  Future<String?> getFid() async {
+    if (_fid != null && _fid!.isNotEmpty) return _fid;
+    final completer = _fidCompleter ??= Completer<String?>();
     try {
-      return await _messaging.getToken();
+      await _messaging.register();
+      return await completer.future.timeout(
+        const Duration(seconds: 5),
+        onTimeout: () => _fid,
+      );
     } catch (e) {
-      debugPrint('Error getting FCM token: $e');
-      return null;
+      debugPrint('Error getting FCM FID: $e');
+      return _fid;
+    } finally {
+      if (identical(_fidCompleter, completer) && completer.isCompleted) {
+        _fidCompleter = null;
+      }
     }
   }
 
-  Future<void> deleteToken() async {
+  Future<void> unregister() async {
     try {
-      await _messaging.deleteToken();
+      await _messaging.unregister();
+      _fid = null;
       if (kDebugMode) {
-        debugPrint('✅ FCM Token deleted successfully from Firebase.');
+        debugPrint('✅ FCM registration removed from Firebase.');
       }
     } catch (e) {
-      debugPrint('❌ Error deleting FCM token: $e');
+      debugPrint('❌ Error unregistering FCM: $e');
     }
   }
 
@@ -121,9 +155,9 @@ class NotificationService {
       return;
     }
 
-    final fcmToken = await getToken();
-    if (fcmToken == null) {
-      debugPrint('⚠️ Cannot register FCM token: token is null.');
+    final fid = await getFid();
+    if (fid == null || fid.isEmpty) {
+      debugPrint('⚠️ Cannot register FCM FID: FID is null.');
       return;
     }
 
@@ -132,7 +166,8 @@ class NotificationService {
       final response = await ApiService.dio.post(
         ApiRoutes.notificationsRegister,
         data: {
-          'device_token': fcmToken,
+          'device_token': fid,
+          'token_type': 'fid',
           'platform': platform,
         },
       );

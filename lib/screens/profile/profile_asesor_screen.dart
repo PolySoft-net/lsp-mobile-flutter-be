@@ -115,7 +115,7 @@ class _ProfileAsesorScreenState extends State<ProfileAsesorScreen> {
 
       String? fcmToken;
       try {
-        fcmToken = await NotificationService.instance.getToken();
+        fcmToken = await NotificationService.instance.getFid();
       } catch (e) {
         if (kDebugMode) {
           debugPrint('⚠️ Error fetching FCM token for logout: $e');

@@ -46,6 +46,11 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="AIzaSyA9i8FJTM8skspMB5DueA4rcv5RVSlXpsM" />
 
+        <!-- Use Firebase Installation ID (FID) as FCM target (replaces legacy tokens) -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

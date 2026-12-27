@@ -43,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       String? fcmToken;
       try {
-        fcmToken = await NotificationService.instance.getToken();
+        fcmToken = await NotificationService.instance.getFid();
       } catch (e) {
         debugPrint('Failed to get FCM Token during login: $e');
       }
@@ -134,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       String? fcmToken;
       try {
-        fcmToken = await NotificationService.instance.getToken();
+        fcmToken = await NotificationService.instance.getFid();
       } catch (e) {
         debugPrint('Failed to get FCM Token during Google login: $e');
       }
