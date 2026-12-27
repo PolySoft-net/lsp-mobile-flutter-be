@@ -267,7 +267,7 @@ class _IA02TugasPraktikWidgetState extends State<IA02TugasPraktikWidget> {
           // ── 4. Card Tautan Kirim & Hasil Tugas Praktik ──
           _buildCard(
             title: 'Tautan Kirim / Hasil Tugas Praktik',
-            icon: LucideIcons.link_2,
+            icon: LucideIcons.link_horizontal,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
